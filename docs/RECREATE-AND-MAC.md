@@ -16,10 +16,10 @@ Read `README.md` first for how AGI Talkie works and how to set it up.
 Each step ends on its check; don't move on until it passes.
 
 1. **Python env** outside long paths, with numpy, sounddevice, httpx, pyperclip, pystray, pillow, tomlkit, pyserial, pytest (+ the OS's UI-automation library). Check: `pytest -q tests` passes.
-2. **Audio input.** The mic's line out (TRS) into a line or mic input. Turn off any input processing (Windows enhancements; on Mac, voice isolation / mic modes). Check: `AGI Talkie devices` lists it; `AGI Talkie test-stt` transcribes a sentence without clipping (lower the mic's knob if peak ≈ 1.0).
+2. **Audio input.** The mic's line out (TRS) into a line or mic input. Turn off any input processing (Windows enhancements; on Mac, voice isolation / mic modes). Check: `agitalkie.ps1 devices` lists it; `agitalkie.ps1 test-stt` transcribes a sentence without clipping (lower the mic's knob if peak ≈ 1.0).
 3. **Speech-to-text key.** User sets `GROQ_API_KEY` themselves. Check: `test-stt` prints a transcript.
 4. **Mic script.** `mictool.py build` reads `/rom/main.py` over serial and patches it with `mic/vendor/build_fxmic_script.py` (expect 4 hunks, only `if sam_pos >= 4:` changed). `mictool.py markers` writes `1.wav`–`4.wav`. Install with backup first, no `config.json`, flush, full power cycle. Then `mic/agitalkie_patches.py` (white button = undo). Check: after power-on the white button no longer moves the light, and `diagnose` hears it as cancel.
-5. **Markers.** Check: `AGI Talkie diagnose` with three squeeze/let-go pairs and one grey shows exactly `press, release ×3, play`, and no events from talking.
+5. **Markers.** Check: `agitalkie.ps1 diagnose` with three squeeze/let-go pairs and one grey shows exactly `press, release ×3, play`, and no events from talking.
 6. **Delivery.** Check: `test-deliver "hello"` appears in Claude's box without focus changing, and the user's draft is preserved.
 7. **End to end**, then start-at-login. Check: a real squeeze/talk/let-go lands in Claude; a second launch refuses to start.
 
