@@ -1,4 +1,4 @@
-"""Windows tools for the EP-2350 side of fxmic (ported from fx-mic-claude, MIT; see vendor/LICENSE).
+"""Windows tools for the EP-2350 side of AGI Talkie (ported from fx-mic-claude, MIT; see vendor/LICENSE).
 
   python mic\\mictool.py ports                 list serial ports (find the mic's COM port)
   python mic\\mictool.py build [--port COM5]   read TE's /rom/main.py from the mic, patch it -> mic\\build\\fxmic.py
@@ -112,7 +112,7 @@ def cmd_build(args):
     BUILD.mkdir(exist_ok=True)
     (BUILD / "te_main_original.py").write_text(original, encoding="utf-8")  # your own copy, for reference
     sys.path.insert(0, str(HERE))
-    from fxmic_patches import apply_all  # fxmic's own changes on top (shake with the lever up)
+    from agitalkie_patches import apply_all  # AGI Talkie's own changes on top (white button = undo)
     patched = apply_all(patch(original))
     (BUILD / "fxmic.py").write_text(patched, encoding="utf-8", newline="\n")
     print(f"Wrote mic\\build\\fxmic.py ({len(patched)} bytes) from a {len(original)}-byte original.")
@@ -132,7 +132,7 @@ def cmd_markers(_args):
     """fx-mic-claude's marker spec (120 ms, two tones at 0.35 each, 5 ms fades) at the frequencies in config.toml."""
     import tomllib
     sys.path.insert(0, str(HERE.parent))
-    from fxmic.__main__ import tone_pairs
+    from agitalkie.__main__ import tone_pairs
     with (HERE.parent / "config.toml").open("rb") as f:
         pairs = tone_pairs(tomllib.load(f))
     out = BUILD / "markers"

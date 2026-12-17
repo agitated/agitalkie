@@ -1,8 +1,8 @@
 import pytest
 
-from fxmic import active
-from fxmic.active import Foreground, TargetRouter, parse_key, pick_send_key
-from fxmic.deliver import ClaudeComposer, DeliveryError
+from agitalkie import active
+from agitalkie.active import Foreground, TargetRouter, parse_key, pick_send_key
+from agitalkie.deliver import ClaudeComposer, DeliveryError
 
 RULES = {"outlook.exe": "ctrl+enter", "olk.exe": "ctrl+enter", "- Gmail": "ctrl+enter", "Notes": "none"}
 

@@ -1,10 +1,10 @@
-"""fxmic: EP-2350 FX mic push-to-talk for the Claude desktop app on Windows.
+"""AGI Talkie: EP-2350 FX mic push-to-talk for the Claude desktop app on Windows.
 
-  python -m fxmic                 run the listener (tray icon + terminal log)
-  python -m fxmic devices         list audio inputs
-  python -m fxmic monitor         show input level and any marker tones heard (for setup)
-  python -m fxmic test-deliver "text" [--send]   put text in Claude's box (and optionally send)
-  python -m fxmic test-stt [--seconds 4] [--device NAME]   record from a mic and transcribe
+  python -m agitalkie                 run the listener (tray icon + terminal log)
+  python -m agitalkie devices         list audio inputs
+  python -m agitalkie monitor         show input level and any marker tones heard (for setup)
+  python -m agitalkie test-deliver "text" [--send]   put text in Claude's box (and optionally send)
+  python -m agitalkie test-stt [--seconds 4] [--device NAME]   record from a mic and transcribe
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def find_device(name: str, hostapi: str | None):
         preferred = [(i, d) for i, d in inputs if hostapi.lower() in sd.query_hostapis(d["hostapi"])["name"].lower()]
         inputs = preferred or inputs
     if not inputs:
-        raise SystemExit(f"No input device matching {name!r}. Run: python -m fxmic devices")
+        raise SystemExit(f"No input device matching {name!r}. Run: python -m agitalkie devices")
     return inputs[0]
 
 
@@ -129,7 +129,7 @@ def cmd_diagnose(cfg, args):
         time.sleep(args.seconds)
     x = np.concatenate(chunks).astype(np.float64)
     from .audio_utils import to_wav_bytes
-    wav = pathlib.Path("~/.fxmic/diagnose.wav").expanduser()
+    wav = pathlib.Path("~/.agitalkie/diagnose.wav").expanduser()
     wav.parent.mkdir(parents=True, exist_ok=True)
     wav.write_bytes(to_wav_bytes(x.astype(np.float32), rate))
     print(f"\nSaved the recording to {wav}")
@@ -211,7 +211,7 @@ def cmd_test_stt(cfg, args):
 
 def cmd_run(cfg, args):
     if not _single_instance():
-        print("fxmic is already running (look for its tray icon). Not starting a second copy.", flush=True)
+        print("AGI Talkie is already running (look for its tray icon). Not starting a second copy.", flush=True)
         return
     import pystray
     from PIL import Image, ImageDraw
@@ -224,10 +224,10 @@ def cmd_run(cfg, args):
     from .history import History
 
     b = cfg.get("behaviour", {})
-    log_path = pathlib.Path(cfg.get("log", {}).get("file", "~/.fxmic/undelivered.log")).expanduser()
+    log_path = pathlib.Path(cfg.get("log", {}).get("file", "~/.agitalkie/undelivered.log")).expanduser()
     transcribe = make_transcriber(cfg["stt"])
     composer = make_composer(cfg)
-    history = History(pathlib.Path("~/.fxmic/recent").expanduser(), keep=int(b.get("keep_recent", 10)))
+    history = History(pathlib.Path("~/.agitalkie/recent").expanduser(), keep=int(b.get("keep_recent", 10)))
 
     colors = {State.IDLE: (120, 120, 120), State.RECORDING: (220, 40, 40),
               State.TRANSCRIBING: (240, 170, 0), State.ERROR: (130, 0, 160)}
@@ -237,11 +237,11 @@ def cmd_run(cfg, args):
         ImageDraw.Draw(img).ellipse((6, 6, 58, 58), fill=colors[st] + (255,))
         return img
 
-    icon = pystray.Icon("fxmic", icon_image(State.IDLE), "fxmic: idle")
+    icon = pystray.Icon("agitalkie", icon_image(State.IDLE), "AGI Talkie: idle")
 
     def on_state(st):
         icon.icon = icon_image(st)
-        icon.title = f"fxmic: {st.value}"
+        icon.title = f"AGI Talkie: {st.value}"
 
     def log(msg):
         print(time.strftime("%H:%M:%S"), msg, flush=True)
@@ -354,7 +354,7 @@ def cmd_run(cfg, args):
 
     def open_settings(_icon, _item):
         import subprocess
-        subprocess.Popen([sys.executable, "-m", "fxmic", "--config", str(config_path), "settings"],
+        subprocess.Popen([sys.executable, "-m", "agitalkie", "--config", str(config_path), "settings"],
                          cwd=str(ROOT), creationflags=subprocess.CREATE_NO_WINDOW)
 
     def use_recent(entry):
@@ -433,11 +433,11 @@ def cmd_run(cfg, args):
     live["stream"].close()
 
 
-LOG_FILE = pathlib.Path("~/.fxmic/fxmic.log").expanduser()
+LOG_FILE = pathlib.Path("~/.agitalkie/agitalkie.log").expanduser()
 
 
 def _log_to_file_if_no_console():
-    """Started at login with pythonw there's no console: send output to ~/.fxmic/fxmic.log instead."""
+    """Started at login with pythonw there's no console: send output to ~/.agitalkie/agitalkie.log instead."""
     if sys.stdout is not None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         return
@@ -445,7 +445,7 @@ def _log_to_file_if_no_console():
     if LOG_FILE.exists() and LOG_FILE.stat().st_size > 1_000_000:
         LOG_FILE.replace(LOG_FILE.with_suffix(".old.log"))  # keep it small: one old copy
     f = LOG_FILE.open("a", encoding="utf-8", buffering=1)
-    f.write(f"\n--- fxmic started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
+    f.write(f"\n--- AGI Talkie started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
     sys.stdout = sys.stderr = f
 
 
@@ -453,7 +453,7 @@ def _single_instance() -> bool:
     """True if no other listener is running (a named Windows mutex, held until this process exits)."""
     import ctypes
     global _MUTEX
-    _MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\fxmic-listener")
+    _MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\agitalkie-listener")
     return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
 
 
@@ -472,7 +472,7 @@ def open_stream_waiting(cfg, on_block, device, wait_s: float = 120.0):
 
 def main(argv=None):
     _log_to_file_if_no_console()
-    p = argparse.ArgumentParser(prog="fxmic")
+    p = argparse.ArgumentParser(prog="agitalkie")
     p.add_argument("--config", default=str(ROOT / "config.toml"))
     p.add_argument("--device", help="override the input device name from config")
     sub = p.add_subparsers(dest="cmd")

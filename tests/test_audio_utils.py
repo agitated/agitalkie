@@ -3,8 +3,8 @@ import wave
 
 import numpy as np
 
-from fxmic.audio_utils import clean_speech, to_wav_bytes
-from fxmic.tones import DEFAULT_TONES, synth_tone
+from agitalkie.audio_utils import clean_speech, to_wav_bytes
+from agitalkie.tones import DEFAULT_TONES, synth_tone
 
 SR = 48000
 
@@ -16,7 +16,7 @@ def band_energy(x, rate, lo, hi):
 
 
 def test_marker_tones_notched_voice_kept():
-    from fxmic.tones import all_tone_freqs
+    from agitalkie.tones import all_tone_freqs
     t = np.arange(SR) / SR
     voice = 0.2 * np.sin(2 * np.pi * 300 * t) + 0.05 * np.sin(2 * np.pi * 3100 * t)
     mixed = voice.astype(np.float32)

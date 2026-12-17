@@ -1,0 +1,11 @@
+numpy>=2.0
+sounddevice>=0.5
+uiautomation>=2.0
+pystray>=0.19
+pillow>=10
+httpx>=0.27
+pyperclip>=1.8
+tomlkit>=0.12
+pyserial>=3.5
+sv-ttk>=2.6
+pytest>=8

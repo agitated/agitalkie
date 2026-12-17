@@ -1,6 +1,6 @@
 """Recent dictations: the last few transcripts, and the recordings they came from.
 
-Kept in ~/.fxmic/recent/ (index.json + one WAV per recording) so a dictation that went to the wrong
+Kept in ~/.agitalkie/recent/ (index.json + one WAV per recording) so a dictation that went to the wrong
 place, or never got transcribed (network down), can be copied or transcribed again from the tray menu.
 """
 from __future__ import annotations

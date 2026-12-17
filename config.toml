@@ -1,7 +1,7 @@
-# fxmic listener settings. Restart the listener after editing.
+# AGI Talkie listener settings. Restart the listener after editing.
 
 [audio]
-# Part of the input device name, as shown by:  python -m fxmic devices
+# Part of the input device name, as shown by:  python -m agitalkie devices
 # Your PC's Realtek chip has both "Microphone" and "Line In". Line In suits the mic's hot line out.
 device = "Microphone (Realtek(R) Audio)"
 # Prefer this Windows audio system. WASAPI is the usual choice; "WDM-KS" exposes the Realtek Line In directly.
@@ -58,7 +58,7 @@ mode = "auto"
 # What the grey button presses in the window in front: enter, ctrl+enter, shift+enter, none ...
 send_key = "enter"
 trailing_space = true   # add a space after each dictation, so the next one doesn't run into it
-# start: the text goes to the window that was in front when you squeezed (fxmic switches back to it)
+# start: the text goes to the window that was in front when you squeezed (AGI Talkie switches back to it)
 # front: the text goes to whatever window is in front when it's ready
 paste_into = "start"
 
@@ -77,4 +77,4 @@ send_name = "Send"
 
 [log]
 # Undelivered transcripts are appended here (and copied to the clipboard).
-file = "~/.fxmic/undelivered.log"
+file = "~/.agitalkie/undelivered.log"

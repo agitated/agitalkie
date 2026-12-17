@@ -22,7 +22,7 @@ def _key(var: str) -> str:
     from .keys import get_key
     key = get_key(var)
     if not key:
-        raise STTError(f"{var} is not set. Add it in fxmic Settings (API keys).")
+        raise STTError(f"{var} is not set. Add it in AGI Talkie Settings (API keys).")
     return key
 
 

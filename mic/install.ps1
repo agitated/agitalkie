@@ -1,4 +1,4 @@
-# Install, remove or back up the fxmic script on the EP-2350's USB disk (Windows port of fx-mic-claude's install_disk.sh).
+# Install, remove or back up the AGI Talkie script on the EP-2350's USB disk (Windows port of fx-mic-claude's install_disk.sh).
 #
 #   install.ps1 backup    copy everything on the mic's disk to mic\backup\ (never overwrites an existing backup)
 #   install.ps1 install   back up first, then copy main.py (boot stub), fxmic.py and the marker pack to the disk

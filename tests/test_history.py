@@ -1,6 +1,6 @@
 import numpy as np
 
-from fxmic.history import History
+from agitalkie.history import History
 
 
 def clip(seconds=0.5, rate=16000):

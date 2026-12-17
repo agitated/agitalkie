@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from fxmic.tones import DEFAULT_TONES, ToneDetector, synth_tone
+from agitalkie.tones import DEFAULT_TONES, ToneDetector, synth_tone
 
 SR = 48000
 

@@ -1,7 +1,7 @@
 import numpy as np
 
-from fxmic.controller import Controller, Settings, State
-from fxmic.tones import DEFAULT_TONES, ToneDetector, synth_tone
+from agitalkie.controller import Controller, Settings, State
+from agitalkie.tones import DEFAULT_TONES, ToneDetector, synth_tone
 
 SR = 48000
 

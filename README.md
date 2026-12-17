@@ -1,8 +1,8 @@
-# fxmic for Windows
+# AGI Talkie for Windows
 
 Push-to-talk from a Teenage Engineering EP-2350 FX mic into the Claude desktop app on Windows.
 
-You squeeze the orange lever and talk. When you let go, the speech is transcribed and the text lands in Claude's message box. The grey button sends it, and shaking the mic throws it away. You don't have to switch windows.
+The mic works like a walkie-talkie. You squeeze the orange lever and talk. When you let go, the speech is transcribed and the text lands in Claude's message box, or in whichever app you were using. The grey button sends it, and the white button takes it back. You don't have to switch windows.
 
 The mic side and the tone scheme come from [fx-mic-claude](https://github.com/migueldelag/fx-mic-claude) (macOS, MIT). This repo is a separate Windows listener for the same tones.
 
@@ -19,8 +19,8 @@ The mic side and the tone scheme come from [fx-mic-claude](https://github.com/mi
 The project folder's path is too long for Windows to load the audio library from a virtual environment inside it (error 0xce). The environment lives at a short path instead:
 
 ```powershell
-python -m venv "$env:USERPROFILE\.venvs\fxmic"
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m pip install numpy sounddevice uiautomation pystray pillow httpx pyperclip pytest
+python -m venv "$env:USERPROFILE\.venvs\agitalkie"
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m pip install -r requirements.txt
 ```
 
 Run every command below from this folder.
@@ -36,7 +36,7 @@ Create a key at console.groq.com, then save it as a user environment variable. T
 Open a new terminal afterwards so it picks up the variable. To check speech-to-text with any mic, for example your HyperX:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m fxmic --device "HyperX" test-stt --seconds 4
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie --device "HyperX" test-stt --seconds 4
 ```
 
 ## 3. Plug the mic in
@@ -51,7 +51,7 @@ The EP-2350 sends audio only through its 3.5 mm line out. USB-C carries power an
 See what Windows exposes:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m fxmic devices
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie devices
 ```
 
 `config.toml` defaults to `device = "Realtek"` with `hostapi = "WASAPI"`, which is the Realtek Microphone input. To use Line In, which right now only shows up under WDM-KS, set `device = "Line In"` and `hostapi = "WDM-KS"`.
@@ -61,14 +61,14 @@ See what Windows exposes:
 The `mic\` folder has Windows versions of fx-mic-claude's mic-side tools. The patch logic is that repo's, copied unchanged into `mic\vendor\` with its MIT license. Connect the mic's USB-C to the PC with a data cable and turn the mic on. An "FX MIC" drive and a COM port appear. Then:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" mic\mictool.py ports
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" mic\mictool.py build
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" mic\mictool.py markers
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" mic\mictool.py ports
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" mic\mictool.py build
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" mic\mictool.py markers
 powershell -ExecutionPolicy Bypass -File mic\install.ps1 install
 ```
 
 - `ports` lists the serial ports. The mic is the one with Teenage Engineering's USB ID. `build` won't guess: if it can't find that ID, pass `--port COMx` yourself.
-- `build` reads TE's startup script off your mic over serial and only reads, then writes the patched copy to `mic\build\fxmic.py`. The patch adds the lever markers and shake-to-cancel, and points the grey button at slot 1 (the send chirp). fxmic's own change on top (`mic\fxmic_patches.py`) makes the white button, which no longer steps through samples, play the cancel marker: undo. If the mic restarts during the read (fx-mic-claude found some serial line changes reset it), wait for it to boot and run `build` again, adding `--no-dtr` if it keeps happening.
+- `build` reads TE's startup script off your mic over serial and only reads, then writes the patched copy to `mic\build\fxmic.py`. The patch adds the lever markers and shake-to-cancel, and points the grey button at slot 1 (the send chirp). AGI Talkie's own change on top (`mic\agitalkie_patches.py`) makes the white button, which no longer steps through samples, play the cancel marker: undo. If the mic restarts during the read (fx-mic-claude found some serial line changes reset it), wait for it to boot and run `build` again, adding `--no-dtr` if it keeps happening.
 - `markers` generates the four marker sounds as `1.wav`–`4.wav`, at the frequencies in `config.toml`.
 
 **How this mic differs from fx-mic-claude's** (found on 2026-12-16):
@@ -97,7 +97,7 @@ Don't use `mpremote` on the mic's serial port: it resets the device.
 ## 5. Tune the tones
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m fxmic monitor
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie monitor
 ```
 
 Squeeze, let go, shake and press grey, and check that each prints `>>> PRESS`, `>>> RELEASE` and so on. If they're missed, raise the mic's volume a little or lower `min_amplitude` in `config.toml`. If they fire while you're just talking, raise `min_amplitude` or `min_fraction`.
@@ -107,7 +107,7 @@ Squeeze, let go, shake and press grey, and check that each prints `>>> PRESS`, `
 Open a session in the Claude desktop app, then:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m fxmic test-deliver "hello from fxmic"
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie test-deliver "hello from agitalkie"
 ```
 
 The text is added after any draft already in the box. Add `--send` to press Send as well.
@@ -115,13 +115,13 @@ The text is added after any draft already in the box. Add `--send` to press Send
 ## 7. Run it
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m fxmic
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie
 ```
 
 - **Tray icon:** grey means idle, red recording, amber transcribing, purple error.
 - **Tray menu:** **Type into** picks where the text goes (see below). **Send when I let go (auto-send)** turns auto-send on and off, for testing. **Open undelivered log** opens the log. **Quit** stops the listener.
 - **Which session gets the text:** the session currently showing in Claude. In split view, it's the pane whose box last had focus.
-- **If delivery fails** (Claude closed, no session showing, Claude still replying), the transcript goes to `~/.fxmic/undelivered.log` and the clipboard, and an error beep plays.
+- **If delivery fails** (Claude closed, no session showing, Claude still replying), the transcript goes to `~/.agitalkie/undelivered.log` and the clipboard, and an error beep plays.
 
 ## Typing into other apps
 
@@ -136,7 +136,7 @@ The text can go somewhere other than Claude. Choose under tray menu → **Type i
 How the window-in-front mode works:
 
 - **The text is pasted** with Ctrl+V, followed by a space so the next dictation doesn't run into it. Your clipboard's text is put back afterwards. An image on the clipboard is lost.
-- **The text goes to the window you squeezed in.** If you click over to another window while talking or while it transcribes, fxmic switches back to the first one and pastes there. Grey and undo go there too. Set `paste_into = "front"` under `[target]` to paste into whatever is in front instead. Two tabs of one browser count as one window, so this can't switch tabs for you.
+- **The text goes to the window you squeezed in.** If you click over to another window while talking or while it transcribes, AGI Talkie switches back to the first one and pastes there. Grey and undo go there too. Set `paste_into = "front"` under `[target]` to paste into whatever is in front instead. Two tabs of one browser count as one window, so this can't switch tabs for you.
 - **Grey presses Enter** by default. Apps where Enter only starts a new line get their own key under `[target.send_keys]` in `config.toml`, or **Per-app keys** in Settings. A name ending in `.exe` matches the program; anything else matches text in the window title. It comes set up with Ctrl+Enter for Outlook (classic and new), Outlook on the web and Gmail. Use `none` to make grey do nothing in an app.
 - **In a terminal, grey runs what you dictated as a command.** Look before you press it.
 - **Undo (white button)** presses Ctrl+Z, or Backspaces in a terminal, where Ctrl+Z means something else.
@@ -146,7 +146,7 @@ How the window-in-front mode works:
 
 The tray menu's **Recent dictations** lists your last 10 dictations. Click one to copy it to the clipboard, for when it went to the wrong place. If speech-to-text failed (no network, say), the entry says so: click it to transcribe the recording again, and the text is copied when it's done.
 
-The recordings are kept as WAV files in `~/.fxmic/recent/`, with the transcripts in `index.json` there. **Open recordings folder** and **Clear** are in the same menu. Set `keep_recent` under `[behaviour]` to keep more, or `0` to keep none.
+The recordings are kept as WAV files in `~/.agitalkie/recent/`, with the transcripts in `index.json` there. **Open recordings folder** and **Clear** are in the same menu. Set `keep_recent` under `[behaviour]` to keep more, or `0` to keep none.
 
 ## Start at login
 
@@ -156,7 +156,7 @@ powershell -ExecutionPolicy Bypass -File .\startup.ps1 install
 
 This adds a shortcut to your Windows Startup folder that runs the listener with no console window. You'll see only the tray icon.
 
-- **Log:** the listener's messages go to `~/.fxmic/fxmic.log`.
+- **Log:** the listener's messages go to `~/.agitalkie/agitalkie.log`.
 - **Only one copy runs:** starting it by hand while it's already running prints a message and exits.
 - **At login:** it waits up to two minutes for the audio input to appear.
 - **Check or remove it:** `startup.ps1 status` shows where it points. `startup.ps1 remove` takes it out, or switch it off in Task Manager → Startup apps.
@@ -166,15 +166,16 @@ This adds a shortcut to your Windows Startup folder that runs the listener with 
 Click the tray icon (or right-click it and choose **Settings…**), or run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\fxmic.ps1 settings
+powershell -ExecutionPolicy Bypass -File .\agitalkie.ps1 settings
 ```
 
-It covers:
+It follows Windows' dark or light mode, and has a tab for each part:
 
-- **Mic input:** the input device and sample rate. **Test input** shows a live level meter, shows CLIPPING if the level is too hot, and names each marker tone as it hears it.
-- **Push-to-talk:** auto-send, and tone sensitivity. Raise sensitivity if squeezes are missed; lower it if talking sets off events.
-- **Where the text goes:** Claude, the window in front, or auto; the key grey presses; per-app keys; the space after each dictation.
+- **Gestures:** what each control on the mic does, auto-send, and how long undo works.
+- **Where text goes:** Claude, the window in front, or auto; the key grey presses; per-app keys; the space after each dictation.
 - **Speech-to-text:** the engine, the language, and the word list for spelling.
+- **Mic:** the input device and sample rate. **Test input** shows a live level meter, shows CLIPPING if the level is too hot, and names each gesture as it hears it. Tone sensitivity: raise it if squeezes are missed, lower it if talking sets off events.
+- **Recent:** your recent dictations. Copy one, or transcribe a failed one again (the result is copied).
 - **API keys:** set or remove the Groq and Deepgram keys. They're saved as Windows user environment variables, never in a file.
 
 Click **Save**, and a running listener applies the changes within a second. No restart is needed.
@@ -190,7 +191,7 @@ In `config.toml`, set `[stt] engine`:
 ## Tests
 
 ```powershell
-& "$env:USERPROFILE\.venvs\fxmic\Scripts\python" -m pytest -q tests
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m pytest -q tests
 ```
 
 The tests cover tone detection (including speech that must not trigger anything), the push-to-talk state machine, and removing the tones before speech-to-text. They use synthesized tones, so the real mic's tone levels still need checking with `monitor`.
@@ -199,4 +200,4 @@ The tests cover tone detection (including speech that must not trigger anything)
 
 MIT (see `LICENSE`). `mic\vendor\` is fx-mic-claude's code under its own MIT license.
 
-fxmic isn't made by or affiliated with teenage engineering. Their startup script, samples and manual aren't in this repo: `mictool.py build` reads the script off your own mic and patches it on your computer, and `install.ps1 backup` keeps your mic's original files in `mic\backup\`. Both stay on your computer (`.gitignore` keeps them out of git).
+AGI Talkie isn't made by or affiliated with teenage engineering. Their startup script, samples and manual aren't in this repo: `mictool.py build` reads the script off your own mic and patches it on your computer, and `install.ps1 backup` keeps your mic's original files in `mic\backup\`. Both stay on your computer (`.gitignore` keeps them out of git).

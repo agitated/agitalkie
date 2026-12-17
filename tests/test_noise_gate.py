@@ -1,9 +1,9 @@
 import numpy as np
 
-from fxmic.audio_utils import clean_speech, voiced_seconds
-from fxmic.controller import Controller, Settings
-from fxmic.stt import keep_speech
-from fxmic.tones import DEFAULT_TONES, all_tone_freqs, synth_tone
+from agitalkie.audio_utils import clean_speech, voiced_seconds
+from agitalkie.controller import Controller, Settings
+from agitalkie.stt import keep_speech
+from agitalkie.tones import DEFAULT_TONES, all_tone_freqs, synth_tone
 
 SR = 48000
 
