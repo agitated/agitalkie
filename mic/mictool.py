@@ -130,11 +130,9 @@ def _burst(freqs, sr=48000, dur=0.12, amp=0.35, fade=0.005):
 
 def cmd_markers(_args):
     """fx-mic-claude's marker spec (120 ms, two tones at 0.35 each, 5 ms fades) at the frequencies in config.toml."""
-    import tomllib
     sys.path.insert(0, str(HERE.parent))
-    from agitalkie.__main__ import tone_pairs
-    with (HERE.parent / "config.toml").open("rb") as f:
-        pairs = tone_pairs(tomllib.load(f))
+    from agitalkie.__main__ import load_config, tone_pairs
+    pairs = tone_pairs(load_config(HERE.parent / "config.toml"))
     out = BUILD / "markers"
     if out.exists():
         for old in out.iterdir():

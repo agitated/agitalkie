@@ -12,3 +12,6 @@ mic/build/fxmic.py
 
 # Notes for Claude Code: kept locally, not published
 CLAUDE.md
+
+# Your own settings (started from config.example.toml on first run)
+config.toml

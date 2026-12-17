@@ -27,6 +27,8 @@ python -m venv "$env:USERPROFILE\.venvs\agitalkie"
 
 Run every command below from this folder.
 
+Your settings live in `config.toml`. It's made from `config.example.toml` the first time AGI Talkie runs, and git ignores it, so your word list and device names stay on your computer.
+
 ## 2. Groq API key
 
 Create a key at console.groq.com, then save it as a user environment variable. Type it yourself; don't paste it into a chat:

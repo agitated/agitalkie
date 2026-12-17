@@ -21,8 +21,16 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def ensure_config(path: pathlib.Path) -> pathlib.Path:
+    """config.toml is each person's own (git ignores it). The first time, start it from config.example.toml."""
+    example = ROOT / "config.example.toml"
+    if not path.exists() and example.exists():
+        path.write_bytes(example.read_bytes())
+    return path
+
+
 def load_config(path: pathlib.Path) -> dict:
-    with path.open("rb") as f:
+    with ensure_config(path).open("rb") as f:
         return tomllib.load(f)
 
 
@@ -485,7 +493,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.cmd == "settings":
         from .settings import run_settings
-        return run_settings(pathlib.Path(args.config))
+        return run_settings(ensure_config(pathlib.Path(args.config)))
     cfg = load_config(pathlib.Path(args.config))
     {"devices": cmd_devices, "monitor": cmd_monitor, "test-deliver": cmd_test_deliver,
      "test-stt": cmd_test_stt, "diagnose": cmd_diagnose, None: cmd_run}[args.cmd](cfg, args)
