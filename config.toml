@@ -1,0 +1,80 @@
+# fxmic listener settings. Restart the listener after editing.
+
+[audio]
+# Part of the input device name, as shown by:  python -m fxmic devices
+# Your PC's Realtek chip has both "Microphone" and "Line In". Line In suits the mic's hot line out.
+device = "Microphone (Realtek(R) Audio)"
+# Prefer this Windows audio system. WASAPI is the usual choice; "WDM-KS" exposes the Realtek Line In directly.
+hostapi = "WASAPI"
+# Must be 44100 or 48000 so the 17-18.5 kHz marker tones survive.
+sample_rate = 48000
+# Which input channel carries the mic (0 = left). The EP-2350 line out is mono.
+channel = 0
+
+[tones]
+# Lower min_amplitude if tones are missed with the mic's volume knob low; raise it if you get false triggers.
+min_amplitude = 0.003
+min_blocks = 3          # consecutive 10 ms blocks a tone must last
+min_fraction = 0.5
+
+[tones.pairs]
+# Hz. This mic's audio only carries up to ~7 kHz, so the markers live at 4-6.8 kHz (not fx-mic-claude's 12-18.5 kHz).
+# If you change these, regenerate and reinstall the marker sounds: mic\mictool.py markers, then mic\install.ps1 install.
+press = [4000, 5600]
+release = [4400, 6000]
+cancel = [4800, 6400]
+play = [5200, 6800]
+
+[behaviour]
+auto_send = false       # true: letting go of the lever also sends
+max_record_s = 120
+silence_dbfs = -55      # clips quieter than this are ignored
+undo_window_s = 60      # the white button removes a dictation made within this many seconds
+keep_recent = 10        # recent transcripts + recordings kept for the tray menu (0 = keep none)
+
+[stt]
+engine = "groq"         # groq | deepgram | local
+language = "en"
+# Words you say that a speech model would misspell. Groq uses this as its prompt (keep it short: 224 tokens max).
+prompt = "Claude Code, Claude, npm, pytest, TypeScript, Python, GitHub, repo, README, JSON, API, EP-2350, Groq, Deepgram, Whisper"
+
+[stt.groq]              # needs GROQ_API_KEY environment variable
+model = "whisper-large-v3-turbo"
+
+[stt.deepgram]          # needs DEEPGRAM_API_KEY environment variable
+model = "nova-3"
+keyterms = ["Claude Code", "npm", "pytest", "TypeScript", "GitHub", "README", "EP-2350"]
+
+[stt.local]             # needs: pip install faster-whisper
+model = "small.en"
+device = "auto"
+
+[target]
+# Where the text goes:
+#   claude  Claude's message box, even with Claude in the background (default)
+#   active  wherever your cursor is, in the window in front (pasted with Ctrl+V; your clipboard's text is put back)
+#   auto    Claude's box when Claude is in front, otherwise the window in front
+mode = "auto"
+# What the grey button presses in the window in front: enter, ctrl+enter, shift+enter, none ...
+send_key = "enter"
+trailing_space = true   # add a space after each dictation, so the next one doesn't run into it
+# start: the text goes to the window that was in front when you squeezed (fxmic switches back to it)
+# front: the text goes to whatever window is in front when it's ready
+paste_into = "start"
+
+[target.send_keys]
+# Per-app send keys for the window in front. Names ending in .exe match the program;
+# anything else matches text in the window title.
+"outlook.exe" = "ctrl+enter"   # classic Outlook
+"olk.exe" = "ctrl+enter"       # new Outlook
+"- Gmail" = "ctrl+enter"       # Gmail in a browser tab
+"- Outlook" = "ctrl+enter"     # Outlook on the web
+
+[claude]
+window_name = "Claude"
+box_name = "Prompt"
+send_name = "Send"
+
+[log]
+# Undelivered transcripts are appended here (and copied to the clipboard).
+file = "~/.fxmic/undelivered.log"

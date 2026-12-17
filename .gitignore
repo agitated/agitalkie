@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+@AutomationLog.txt
+.DS_Store
+
+# Teenage Engineering's files: read off your own mic, never published
+mic/backup/
+mic/build/te_main_original.py
+mic/build/fxmic.py
+
+# Notes for Claude Code: kept locally, not published
+CLAUDE.md
