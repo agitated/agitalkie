@@ -14,6 +14,8 @@ The mic side and the tone scheme come from [fx-mic-claude](https://github.com/mi
 | White button | 4.8 + 6.4 kHz | **Undo:** removes your last dictation. Press again for the one before. Works for 60 s after a dictation, until you send. If the text hasn't appeared yet, it's dropped. While recording, it discards the recording. |
 | Grey button | 5.2 + 6.8 kHz | Sends what's in the box. If a transcription is still running, it sends when that finishes |
 
+<img src="docs/screenshots/settings-gestures.png" alt="AGI Talkie settings window, Gestures tab: what each control on the mic does" width="560">
+
 ## 1. Python environment
 
 The project folder's path is too long for Windows to load the audio library from a virtual environment inside it (error 0xce). The environment lives at a short path instead:
@@ -179,6 +181,10 @@ It follows Windows' dark or light mode, and has a tab for each part:
 - **API keys:** set or remove the Groq and Deepgram keys. They're saved as Windows user environment variables, never in a file.
 
 Click **Save**, and a running listener applies the changes within a second. No restart is needed.
+
+| Where text goes | Mic | Recent |
+|---|---|---|
+| <img src="docs/screenshots/settings-where-text-goes.png" alt="Where text goes tab: Claude, the window in front or auto, the grey button's key and per-app keys" width="300"> | <img src="docs/screenshots/settings-mic.png" alt="Mic tab: input device, sample rate, input test meter and tone sensitivity" width="300"> | <img src="docs/screenshots/settings-recent.png" alt="Recent tab: recent dictations with Copy and Transcribe again" width="300"> |
 
 ## Switching speech-to-text engine
 
