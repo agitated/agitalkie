@@ -230,6 +230,7 @@ def cmd_run(cfg, args):
     from .tones import all_tone_freqs
 
     from .history import History
+    from .popup import Popup
 
     b = cfg.get("behaviour", {})
     log_path = pathlib.Path(cfg.get("log", {}).get("file", "~/.agitalkie/undelivered.log")).expanduser()
@@ -248,12 +249,14 @@ def cmd_run(cfg, args):
     icon = pystray.Icon("agitalkie", icon_image(State.IDLE), "AGI Talkie: idle")
 
     def on_state(st):
+        popup.show(st.value)
         icon.icon = icon_image(st)
         icon.title = f"AGI Talkie: {st.value}"
 
     def log(msg):
         print(time.strftime("%H:%M:%S"), msg, flush=True)
 
+    popup = Popup(enabled=bool(b.get("popup", True)), log=log)
     q: queue.Queue = queue.Queue()
     config_path = pathlib.Path(args.config)
     stream, rate = open_stream_waiting(cfg, q.put, args.device)
@@ -295,6 +298,7 @@ def cmd_run(cfg, args):
         ctl.s.silence_dbfs = float(nb.get("silence_dbfs", -55))
         ctl.composer.undo_window_s = float(nb.get("undo_window_s", 60))
         history.keep = int(nb.get("keep_recent", 10))
+        popup.enabled = bool(nb.get("popup", True))
         if new.get("stt") != old.get("stt"):
             try:
                 ctl.transcribe = make_transcriber(new["stt"])

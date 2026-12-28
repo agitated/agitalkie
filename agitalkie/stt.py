@@ -33,9 +33,9 @@ def _is_caption(text: str) -> bool:
         return True
     if t[0] in "[(*♪" and t[-1] in "])*♪":
         return True
+    if not any(c.isalnum() for c in t):
+        return True  # "." or "..." from a clip of noise ("3" is speech: Whisper writes spoken numbers as digits)
     letters = [c for c in t if c.isalpha()]
-    if not letters:
-        return True  # "." or "..." from a clip of noise
     return len(letters) >= 4 and not any(c.islower() for c in letters)
 
 

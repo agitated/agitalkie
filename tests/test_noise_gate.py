@@ -48,3 +48,10 @@ def test_caption_segments_are_dropped():
     segs = [{"text": " BELL RINGS"}, {"text": " [Music]"}, {"text": " Send it to Dana."}, {"text": " ."}]
     assert keep_speech(segs) == "Send it to Dana."
     assert keep_speech([{"text": " API"}]) == "API"  # short acronyms aren't captions
+
+
+def test_spoken_numbers_are_kept():
+    # Whisper writes a spoken "three" as "3": no letters, but it isn't noise
+    for said in ("3", "2026", "3.5", "50%"):
+        assert keep_speech([{"text": f" {said}"}]) == said
+    assert keep_speech([{"text": " ..."}, {"text": " -"}]) == ""

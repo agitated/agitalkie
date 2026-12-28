@@ -32,6 +32,7 @@ max_record_s = 120
 silence_dbfs = -55      # clips quieter than this are ignored
 undo_window_s = 60      # the white button removes a dictation made within this many seconds
 keep_recent = 10        # recent transcripts + recordings kept for the tray menu (0 = keep none)
+popup = true            # show a small popup on screen while recording and transcribing
 
 [stt]
 engine = "groq"         # groq | deepgram | local

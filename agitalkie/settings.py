@@ -160,6 +160,9 @@ class SettingsApp:
         self.undo_s = tk.StringVar(value=str(int(b.get("undo_window_s", 60))))
         ttk.Spinbox(row, from_=10, to=600, increment=10, width=6, textvariable=self.undo_s).pack(side="left")
         ttk.Label(row, text="seconds after a dictation, until you send", style="Muted.TLabel").pack(side="left", padx=8)
+        self.popup = tk.BooleanVar(value=bool(b.get("popup", True)))
+        ttk.Checkbutton(p, text="Show a popup on screen while recording and transcribing",
+                        variable=self.popup).grid(row=13, column=0, columnspan=2, sticky="w", pady=(10, 0))
 
     def _tab_target(self, p):
         tg = self.doc.get("target", {})
@@ -505,6 +508,7 @@ class SettingsApp:
             self._sens_initial = self.sens.get()
         d["behaviour"]["auto_send"] = bool(self.auto_send.get())
         d["behaviour"]["undo_window_s"] = undo_s
+        d["behaviour"]["popup"] = bool(self.popup.get())
         d["stt"]["engine"] = ENGINES[self.engine.get()]
         d["stt"]["language"] = self.language.get().strip() or "en"
         d["stt"]["prompt"] = " ".join(self.prompt.get("1.0", "end").split())
