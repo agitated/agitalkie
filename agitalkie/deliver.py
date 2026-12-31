@@ -14,6 +14,12 @@ import pyperclip
 import uiautomation as auto
 
 
+# The app names its message box differently by screen: "Prompt" in a Code session, and this on a
+# project's page. These are tried as well as the configured names.
+OTHER_BOX_NAMES = ("Write your prompt to Claude",)
+OTHER_SEND_NAMES = ("Send message",)
+
+
 class DeliveryError(RuntimeError):
     pass
 
@@ -40,6 +46,12 @@ class ClaudeComposer:
     def __init__(self, window_name: str = "Claude", box_name: str = "Prompt", send_name: str = "Send"):
         self.window_name, self.box_name, self.send_name = window_name, box_name, send_name
         self._lock = threading.Lock()
+
+    def _is_box(self, c) -> bool:
+        return c.ControlTypeName == "EditControl" and c.Name in (self.box_name, *OTHER_BOX_NAMES)
+
+    def _is_send(self, c) -> bool:
+        return c.ControlTypeName == "ButtonControl" and c.Name in (self.send_name, *OTHER_SEND_NAMES)
 
     # -- finding controls -------------------------------------------------
     def _is_claude_title(self, title: str) -> bool:
@@ -79,7 +91,7 @@ class ClaudeComposer:
             # empty or throw, and a second look a moment later finds it.
             try:
                 win = self._window()
-                boxes = self._walk(win, lambda c: c.ControlTypeName == "EditControl" and c.Name == self.box_name)
+                boxes = self._walk(win, self._is_box)
                 boxes = [b for b in boxes if not b.IsOffscreen]
             except DeliveryError:
                 raise
@@ -94,7 +106,7 @@ class ClaudeComposer:
         return win, box
 
     def _send_button(self, win, box):
-        buttons = self._walk(win, lambda c: c.ControlTypeName == "ButtonControl" and c.Name == self.send_name)
+        buttons = self._walk(win, self._is_send)
         buttons = [b for b in buttons if not b.IsOffscreen]
         if not buttons:
             return None
