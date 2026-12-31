@@ -223,7 +223,6 @@ def cmd_run(cfg, args):
         print("AGI Talkie is already running (look for its tray icon). Not starting a second copy.", flush=True)
         return
     import pystray
-    from PIL import Image, ImageDraw
 
     from .controller import Controller, Settings, State
     from .deliver import fallback
@@ -231,6 +230,7 @@ def cmd_run(cfg, args):
     from .tones import all_tone_freqs
 
     from .history import History
+    from .icon import draw
     from .popup import Popup
 
     b = cfg.get("behaviour", {})
@@ -239,19 +239,12 @@ def cmd_run(cfg, args):
     composer = make_composer(cfg)
     history = History(pathlib.Path("~/.agitalkie/recent").expanduser(), keep=int(b.get("keep_recent", 10)))
 
-    colors = {State.IDLE: (120, 120, 120), State.RECORDING: (220, 40, 40),
-              State.TRANSCRIBING: (240, 170, 0), State.ERROR: (130, 0, 160)}
-
-    def icon_image(st):
-        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        ImageDraw.Draw(img).ellipse((6, 6, 58, 58), fill=colors[st] + (255,))
-        return img
-
-    icon = pystray.Icon("agitalkie", icon_image(State.IDLE), "AGI Talkie: idle")
+    icons = {st: draw(st.value) for st in State}
+    icon = pystray.Icon("agitalkie", icons[State.IDLE], "AGI Talkie: idle")
 
     def on_state(st):
         popup.show(st.value)
-        icon.icon = icon_image(st)
+        icon.icon = icons[st]
         icon.title = f"AGI Talkie: {st.value}"
 
     def log(msg):

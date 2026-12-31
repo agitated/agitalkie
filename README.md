@@ -122,7 +122,7 @@ The text is added after any draft already in the box. Add `--send` to press Send
 & "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m agitalkie
 ```
 
-- **Tray icon:** grey means idle, red recording, amber transcribing, purple error.
+- **Tray icon:** an orange walkie-talkie. It turns white on red while recording, on amber while transcribing and on purple after an error.
 - **Popup:** a small popup at the bottom right says "Recording: speak now" while you hold the lever, then "Transcribing…". If it doesn't appear, the mic was probably asleep (on batteries it turns off after 20 minutes): squeeze again. Turn the popup off in Settings, under **Gestures**.
 - **Tray menu:** **Type into** picks where the text goes (see below). **Send when I let go (auto-send)** turns auto-send on and off, for testing. **Open undelivered log** opens the log. **Quit** stops the listener. Closing the Settings window doesn't: AGI Talkie stays in the tray (and starts there if it wasn't running).
 - **Which session gets the text:** the session currently showing in Claude. In split view, it's the pane whose box last had focus.
