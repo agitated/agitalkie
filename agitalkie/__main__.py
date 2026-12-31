@@ -218,7 +218,8 @@ def cmd_test_stt(cfg, args):
 
 
 def cmd_run(cfg, args):
-    if not _single_instance():
+    from . import listener
+    if not listener.claim():
         print("AGI Talkie is already running (look for its tray icon). Not starting a second copy.", flush=True)
         return
     import pystray
@@ -273,6 +274,7 @@ def cmd_run(cfg, args):
         on_undelivered=lambda text, why: fallback(text, why, log_path), on_result=on_result, log=log)
 
     stop = threading.Event()
+    told_in_tray = threading.Event()
     swap = threading.Lock()
 
     def pump():
@@ -366,8 +368,19 @@ def cmd_run(cfg, args):
 
     def open_settings(_icon, _item):
         import subprocess
-        subprocess.Popen([sys.executable, "-m", "agitalkie", "--config", str(config_path), "settings"],
-                         cwd=str(ROOT), creationflags=subprocess.CREATE_NO_WINDOW)
+        window = subprocess.Popen([sys.executable, "-m", "agitalkie", "--config", str(config_path), "settings"],
+                                  cwd=str(ROOT), creationflags=subprocess.CREATE_NO_WINDOW)
+
+        def closed():
+            window.wait()
+            if stop.is_set() or told_in_tray.is_set():
+                return
+            if listener.is_running(listener.SETTINGS_MUTEX):
+                return  # that was an extra click: the window it found is still open
+            told_in_tray.set()  # once per run is enough
+            log("Settings closed; still running in the tray")
+            icon.notify("Still running here in the tray. Right-click the icon to quit.", "AGI Talkie")
+        threading.Thread(target=closed, daemon=True).start()
 
     def use_recent(entry):
         def handler(_icon, _item):
@@ -459,14 +472,6 @@ def _log_to_file_if_no_console():
     f = LOG_FILE.open("a", encoding="utf-8", buffering=1)
     f.write(f"\n--- AGI Talkie started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
     sys.stdout = sys.stderr = f
-
-
-def _single_instance() -> bool:
-    """True if no other listener is running (a named Windows mutex, held until this process exits)."""
-    import ctypes
-    global _MUTEX
-    _MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\agitalkie-listener")
-    return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
 
 
 def open_stream_waiting(cfg, on_block, device, wait_s: float = 120.0):

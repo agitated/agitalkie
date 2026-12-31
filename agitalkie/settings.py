@@ -10,18 +10,21 @@ import math
 import pathlib
 import queue
 import threading
+import time
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
 import numpy as np
 import tomlkit
 
+from . import listener
 from .audio_utils import rms_dbfs
 from .keys import get_key, set_key
 from .tones import ToneDetector
 
 ENGINES = {"Groq (cloud, default)": "groq", "Deepgram (cloud)": "deepgram", "Local Whisper (offline)": "local"}
 AMP_MAX, AMP_MIN = 0.02, 0.0005  # tone level needed at sensitivity 1 and 10
+TITLE = "AGI Talkie Settings"
 RECENT = pathlib.Path("~/.agitalkie/recent").expanduser()
 
 GESTURES = [
@@ -71,9 +74,10 @@ def list_inputs():
 class SettingsApp:
     def __init__(self, config_path: pathlib.Path):
         self.path = config_path
+        self.start_on_close = not listener.is_running()
         self.doc = tomlkit.parse(config_path.read_text(encoding="utf-8"))
         self.root = tk.Tk()
-        self.root.title("AGI Talkie Settings")
+        self.root.title(TITLE)
         self.dark = windows_dark_mode()
         self._theme()
         self.stream = None
@@ -516,12 +520,36 @@ class SettingsApp:
         self._say("Saved. The listener applies it within a second.")
 
     def close(self):
+        """Close the window but leave AGI Talkie in the tray. If it wasn't running when the window opened,
+        start it. If it was, and has gone since, the user picked Quit: leave it off."""
         self._stop_meter()
         self.root.destroy()
+        if self.start_on_close and not listener.is_running():
+            listener.start(self.path)
 
     def run(self):
         self.root.mainloop()
 
 
+def _show_open_window() -> bool:
+    """Bring the Settings window that's already open to the front. False if there isn't one (yet)."""
+    from .active import Foreground, activate
+    from .deliver import DeliveryError
+    hwnd = ctypes.windll.user32.FindWindowW("TkTopLevel", TITLE)
+    if not hwnd:
+        return False
+    try:
+        activate(Foreground(hwnd, "", TITLE, "TkTopLevel"))
+    except DeliveryError:
+        pass  # Windows wouldn't switch to it; it's still open
+    return True
+
+
 def run_settings(config_path: pathlib.Path):
+    """One window only. A second click can come before the first window has appeared, so wait for it."""
+    deadline = time.time() + 10
+    while not listener.claim(listener.SETTINGS_MUTEX):
+        if _show_open_window() or time.time() > deadline:
+            return
+        time.sleep(0.1)
     SettingsApp(config_path).run()
