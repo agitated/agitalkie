@@ -5,7 +5,7 @@ Read `README.md` first for how AGI Talkie works and how to set it up.
 ## Decisions already made (keep unless the user changes them)
 
 - The orange lever is push-to-talk, signalled by marker tones over the 3.5 mm cable (no USB audio from this mic: its USB-C carries only power, a 1 MB FAT disk "FX MIC DISK" and a MicroPython serial REPL).
-- Cloud speech-to-text: Groq `whisper-large-v3-turbo` by default; Deepgram Nova-3 as the switch-over; local faster-whisper as the offline fallback. English only.
+- Cloud speech-to-text: Groq `whisper-large-v3-turbo` by default; Deepgram Nova-3 as the switch-over; local Whisper (faster-whisper, `large-v3-turbo`) for offline and private use, best with an NVIDIA card. English only.
 - Text goes into whichever Claude session is showing, appended to any draft, never sent automatically. Grey sends. `auto_send` exists for testing, off by default.
 - Failed delivery: undelivered log + clipboard + error beep. Nothing is ever lost.
 - Tray icon colours: grey idle, red recording, amber transcribing, purple error. Click → Settings window; right-click → menu.

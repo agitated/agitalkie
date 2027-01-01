@@ -47,9 +47,9 @@ model = "whisper-large-v3-turbo"
 model = "nova-3"
 keyterms = ["Claude Code", "npm", "pytest", "TypeScript", "GitHub", "README", "EP-2350"]
 
-[stt.local]             # needs: pip install faster-whisper
-model = "small.en"
-device = "auto"
+[stt.local]             # needs: pip install -r requirements-local.txt
+model = "large-v3-turbo"  # downloaded on first use (1.6 GB). "small.en" is quicker without an NVIDIA card, but less accurate
+device = "auto"         # auto (NVIDIA card if there is one, else the processor) | cuda | cpu
 
 [target]
 # Where the text goes:

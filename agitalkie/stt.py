@@ -5,13 +5,16 @@ API keys come from environment variables only (GROQ_API_KEY, DEEPGRAM_API_KEY).
 from __future__ import annotations
 
 import os
+import pathlib
+import threading
 from typing import Callable
 
 import httpx
+import numpy as np
 
 from .audio_utils import to_wav_bytes
 
-Transcriber = Callable[["np.ndarray", int], str]  # noqa: F821
+Transcriber = Callable[[np.ndarray, int], str]
 
 
 class STTError(RuntimeError):
@@ -105,22 +108,110 @@ def deepgram_transcriber(cfg: dict) -> Transcriber:
     return transcribe
 
 
-def local_transcriber(cfg: dict) -> Transcriber:
-    try:
-        from faster_whisper import WhisperModel  # optional: pip install faster-whisper
-    except ImportError as e:
-        raise STTError("Local engine needs faster-whisper: pip install faster-whisper") from e
-    model = WhisperModel(cfg.get("model", "small.en"), device=cfg.get("device", "auto"),
-                         compute_type=cfg.get("compute_type", "default"))
-    prompt = cfg.get("prompt", "") or None
-    language = cfg.get("language", "en")
+MODELS = pathlib.Path("~/.agitalkie/models").expanduser()
 
-    def transcribe(samples, sample_rate) -> str:
-        assert sample_rate == 16000, "faster-whisper expects 16 kHz"
-        segments, _ = model.transcribe(samples, language=language, initial_prompt=prompt, vad_filter=True)
-        return " ".join(s.text.strip() for s in segments).strip()
 
-    return transcribe
+def _model_folder(name: str) -> str:
+    """The model's folder on this PC; downloads it the first time. A folder path works as a name too.
+
+    Once it's here nothing goes online: given a bare name, faster-whisper asks Hugging Face on every load."""
+    if pathlib.Path(name).expanduser().is_dir():
+        return str(pathlib.Path(name).expanduser())
+    folder = MODELS / name.replace("/", "--")
+    if not folder.is_dir():
+        from faster_whisper import download_model
+        part = folder.with_name(folder.name + ".part")  # a broken download never looks like a finished one
+        part.mkdir(parents=True, exist_ok=True)
+        download_model(name, output_dir=str(part))
+        part.rename(folder)
+    return str(folder)
+
+
+def _find_nvidia_libraries() -> None:
+    """Put pip's NVIDIA libraries (nvidia-cublas-cu12) on PATH, where CTranslate2 looks for them."""
+    import importlib.util
+    spec = importlib.util.find_spec("nvidia")
+    for base in (spec.submodule_search_locations or []) if spec else []:
+        for folder in pathlib.Path(base).glob("*/bin"):
+            if str(folder) not in os.environ.get("PATH", "").split(os.pathsep):
+                os.environ["PATH"] = str(folder) + os.pathsep + os.environ.get("PATH", "")
+
+
+class LocalWhisper:
+    """Whisper on this PC (faster-whisper). Nothing you say leaves the computer.
+
+    The model loads once, on load() or the first clip. If loading fails, the next clip tries again."""
+
+    def __init__(self, cfg: dict):
+        self.name = cfg.get("model", "large-v3-turbo")
+        self.device = cfg.get("device", "auto")        # auto | cuda | cpu
+        self.compute_type = cfg.get("compute_type", "auto")
+        self.prompt = cfg.get("prompt", "") or None
+        self.language = cfg.get("language", "en")
+        self.no_speech_max = float(cfg.get("no_speech_max", 0.5))
+        self.logprob_min = float(cfg.get("logprob_min", -1.0))
+        self.running_on = ""
+        self._model = None
+        self._lock = threading.Lock()
+
+    def load(self):
+        with self._lock:
+            if self._model is None:
+                self._model = self._load()
+            return self._model
+
+    def _load(self):
+        try:
+            import ctranslate2
+            import faster_whisper  # noqa: F401
+        except ImportError as e:
+            raise STTError("The local engine isn't installed: pip install -r requirements-local.txt") from e
+        _find_nvidia_libraries()
+        try:
+            folder = _model_folder(self.name)
+        except Exception as e:
+            raise STTError(f"Couldn't get the local model {self.name!r}: {e}") from e
+        gpu_error = None
+        if self.device == "cuda" or (self.device == "auto" and ctranslate2.get_cuda_device_count() > 0):
+            try:
+                return self._start(folder, "cuda", "int8_float16")
+            except Exception as e:  # e.g. cuBLAS missing, or not enough graphics memory
+                if self.device == "cuda":
+                    raise STTError(f"The local model can't use the graphics card: {e}") from e
+                gpu_error = e
+        try:
+            model = self._start(folder, "cpu", "int8")
+        except Exception as e:
+            raise STTError(f"Couldn't start the local model: {e}") from e
+        if gpu_error:
+            self.running_on += f" (slower: the graphics card didn't work: {gpu_error})"
+        return model
+
+    def _start(self, folder: str, device: str, compute_type: str):
+        from faster_whisper import WhisperModel
+        if self.compute_type != "auto":
+            compute_type = self.compute_type
+        model = WhisperModel(folder, device=device, compute_type=compute_type)
+        # A missing cuBLAS only shows when the model first runs, so run it now (this also warms it up).
+        list(model.transcribe(np.zeros(16000, np.float32), language=self.language)[0])
+        self.running_on = device
+        return model
+
+    def __call__(self, samples, sample_rate) -> str:
+        if sample_rate != 16000:
+            raise STTError(f"The local engine expects 16 kHz audio, not {sample_rate} Hz")
+        segments, _ = self.load().transcribe(samples, language=self.language, initial_prompt=self.prompt,
+                                             vad_filter=True)
+        return keep_speech([{"text": s.text, "no_speech_prob": s.no_speech_prob, "avg_logprob": s.avg_logprob}
+                            for s in segments], self.no_speech_max, self.logprob_min)
+
+
+def load_now(transcribe: Transcriber) -> str:
+    """Load a local model ahead of the first clip. Returns where it runs, or "" for a cloud engine."""
+    if isinstance(transcribe, LocalWhisper):
+        transcribe.load()
+        return transcribe.running_on
+    return ""
 
 
 def make_transcriber(stt_cfg: dict) -> Transcriber:
@@ -132,5 +223,5 @@ def make_transcriber(stt_cfg: dict) -> Transcriber:
     if engine == "deepgram":
         return deepgram_transcriber(sub)
     if engine == "local":
-        return local_transcriber(sub)
+        return LocalWhisper(sub)
     raise STTError(f"Unknown stt engine {engine!r} (use groq, deepgram or local)")

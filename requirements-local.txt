@@ -1,0 +1,3 @@
+# Extra packages for the "local" speech-to-text engine (Whisper on your own PC). Install after requirements.txt.
+faster-whisper>=1.2
+nvidia-cublas-cu12>=12.4 ; sys_platform == "win32"   # for NVIDIA cards (about 550 MB); the engine works without it, on the processor

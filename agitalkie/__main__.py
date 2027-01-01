@@ -194,8 +194,11 @@ def cmd_test_deliver(cfg, args):
 
 def cmd_test_stt(cfg, args):
     from .audio_utils import clean_speech, rms_dbfs
-    from .stt import make_transcriber
+    from .stt import load_now, make_transcriber
     transcribe = make_transcriber(cfg["stt"])
+    where = load_now(transcribe)
+    if where:
+        print(f"Local model ready, running on: {where}")
     chunks: list = []
     stream, rate = open_stream(cfg, chunks.append, args.device)
     for n in (3, 2, 1):
@@ -226,7 +229,7 @@ def cmd_run(cfg, args):
 
     from .controller import Controller, Settings, State
     from .deliver import fallback
-    from .stt import make_transcriber
+    from .stt import LocalWhisper, load_now, make_transcriber
     from .tones import all_tone_freqs
 
     from .history import History
@@ -296,7 +299,9 @@ def cmd_run(cfg, args):
         popup.enabled = bool(nb.get("popup", True))
         if new.get("stt") != old.get("stt"):
             try:
-                ctl.transcribe = make_transcriber(new["stt"])
+                fresh = make_transcriber(new["stt"])
+                load_now(fresh)  # a local model that can't load mustn't replace an engine that works
+                ctl.transcribe = fresh
                 log(f"speech-to-text: {new['stt'].get('engine', 'groq')}")
             except Exception as e:
                 log(f"! kept the previous speech-to-text settings: {e}")
@@ -326,6 +331,14 @@ def cmd_run(cfg, args):
                 ctl.s.notch_freqs = tuple(all_tone_freqs(tone_pairs(new)))
         live["cfg"] = new
         log("settings applied")
+
+    def load_local_model():
+        t0 = time.time()
+        try:
+            where = load_now(transcribe)
+            log(f"local model ready in {time.time() - t0:.1f} s, running on: {where}")
+        except Exception as e:
+            log(f"! {e}")
 
     def watch_config():
         last = config_path.stat().st_mtime
@@ -440,6 +453,9 @@ def cmd_run(cfg, args):
     stream.start()
     threading.Thread(target=pump, daemon=True).start()
     threading.Thread(target=watch_config, daemon=True).start()
+    if isinstance(transcribe, LocalWhisper):
+        log("loading the local speech model (the first time, it's downloaded: about 1.6 GB)")
+        threading.Thread(target=load_local_model, daemon=True).start()
     log(f"Ready. Engine: {cfg['stt'].get('engine', 'groq')}. Text goes to {ctl.composer.describe()}. "
         f"Auto-send: {ctl.s.auto_send}. "
         "Click the tray icon for Settings; right-click it to quit.")

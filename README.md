@@ -195,7 +195,13 @@ In `config.toml`, set `[stt] engine`:
 
 - `groq` (default) uses `whisper-large-v3-turbo`. The `prompt` line sets the spelling of the words you use.
 - `deepgram` uses Nova-3 with the `keyterms` list. Needs `DEEPGRAM_API_KEY`. Try it if code words keep coming out wrong.
-- `local` uses faster-whisper on your GPU and works offline. Install it with `pip install faster-whisper`.
+- `local` runs Whisper on your own PC. It's free, needs no key, works offline, and your recordings never leave the computer. Install it with the command below. The first start downloads the model (1.6 GB).
+
+```powershell
+& "$env:USERPROFILE\.venvs\agitalkie\Scripts\python" -m pip install -r requirements-local.txt
+```
+
+The local engine is best with an NVIDIA card: a dictation takes about 0.1 s on an RTX 4080 Super, but about 5 s on a fast processor without one. If you don't have a card, set `model = "small.en"` under `[stt.local]`. It takes about 1.5 s but makes more mistakes.
 
 ## Tests
 
